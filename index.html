@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRIME LAB — 소수 시각화 연구소</title>
+<style>
+:root{--bg:#090d14;--panel:#111925;--panel2:#0d141e;--line:#243142;--text:#eef3fa;--muted:#8b9aab;--orange:#ff9b45;--blue:#73b7ff}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1a2a3c 0%,var(--bg) 55%);color:var(--text);font-family:Inter,"Pretendard","Noto Sans KR",system-ui,sans-serif;min-height:100vh}
+header{max-width:1440px;margin:auto;padding:28px 34px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1c2938}
+.brand{display:flex;gap:12px;align-items:center}.mark{width:38px;height:38px;border:1px solid #65472f;border-radius:12px;display:grid;place-items:center;color:var(--orange);font-size:21px;background:#21180f}.brand strong{letter-spacing:2px;font-size:15px}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.5px;margin-top:3px}
+.status{font-size:11px;color:#a8d9bb;border:1px solid #284d3b;background:#10251d;padding:7px 11px;border-radius:20px}
+main{max-width:1440px;margin:auto;padding:30px 34px 50px}.intro{margin-bottom:24px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--orange);font-weight:700}.intro h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.5px;margin:9px 0 8px}.intro p{color:var(--muted);margin:0;font-size:14px}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.panel,.visual{background:linear-gradient(145deg,#121c29,#0e1621);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 60px #0003}
+.panel{padding:20px}.section-title{font-size:12px;color:#c5d0dd;font-weight:750;letter-spacing:1px;margin:0 0 17px}
+.control{margin:0 0 19px}.control label{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#bdc9d7;margin-bottom:9px}.value{color:var(--orange);font-variant-numeric:tabular-nums;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--orange);cursor:pointer}input[type=number],select{width:100%;background:#0a111a;border:1px solid #2a394b;border-radius:9px;padding:10px 11px;color:var(--text);font:inherit;font-size:13px;outline:none}input:focus,select:focus{border-color:#b87943}
+select{cursor:pointer}.hint{font-size:10px;color:#718195;margin-top:7px;line-height:1.5}
+.btnrow{display:flex;gap:8px;margin-top:18px}.btn{border:1px solid #344458;border-radius:9px;padding:10px 12px;background:#1a2736;color:#eaf0f7;font-weight:650;font-size:12px;cursor:pointer;flex:1}.btn.primary{background:var(--orange);border-color:var(--orange);color:#1b1209}.btn:hover{filter:brightness(1.1)}
+.legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:19px;padding-top:15px;border-top:1px solid #263344}.legend span{font-size:11px;color:#aab7c6;display:flex;align-items:center;gap:7px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.prime{background:var(--orange);box-shadow:0 0 9px #ff9b4570}.dot.other{background:#738296}
+.visual{overflow:hidden}.visual-head{padding:17px 20px;border-bottom:1px solid #263344;display:flex;justify-content:space-between;align-items:center;gap:12px}.visual-head strong{font-size:13px;letter-spacing:.4px}.visual-head span{font-size:11px;color:var(--muted)}.canvas-wrap{height:min(70vh,760px);min-height:440px;position:relative;background:radial-gradient(circle at center,#111c29 0%,#0b121c 70%)}canvas{width:100%;height:100%;display:block;cursor:crosshair}.canvas-note{position:absolute;bottom:13px;left:16px;font-size:10px;color:#68798c;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}.stat{background:#0b131d;border:1px solid #223143;border-radius:11px;padding:12px 14px}.stat small{display:block;color:#8191a4;font-size:10px;margin-bottom:7px}.stat strong{font-size:20px;font-variant-numeric:tabular-nums}.stat strong.orange{color:var(--orange)}
+.info{margin-top:18px;padding:16px 18px;border:1px solid #263344;background:#0d1520;border-radius:14px;color:#94a4b6;font-size:12px;line-height:1.7}.info b{color:#e2eaf3}
+footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:10px}
+@media(max-width:850px){header,main{padding-left:17px;padding-right:17px}.layout{grid-template-columns:1fr}.panel{order:2}.visual{order:1}.canvas-wrap{height:65vw;min-height:340px}.intro{margin-bottom:18px}}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}.visual-head{align-items:flex-start;flex-direction:column}.intro p{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark">∿</div><div><strong>PRIME LAB</strong><small>NUMBER PATTERN EXPLORER</small></div></div>
+ <div class="status">● LOCAL MODE · 브라우저에서 실행 중</div>
+</header>
+<main>
+ <section class="intro"><div class="eyebrow">MATHEMATICAL VISUALIZATION / 001</div><h1>소수의 숨겨진 패턴을 탐험하다.</h1><p>숫자를 직접 배열하고, 소수의 위치가 만들어내는 기하학적 구조를 관찰하세요.</p></section>
+ <div class="layout">
+  <aside class="panel">
+   <h2 class="section-title">배열 설정</h2>
+   <div class="control"><label for="maxN">숫자 범위 <span class="value" id="maxLabel">500</span></label><input id="maxN" type="range" min="100" max="10000" step="100" value="500"><div class="hint">1부터 선택한 숫자까지 배열합니다.</div></div>
+   <div class="control"><label for="turn">한 바퀴당 숫자 <span class="value" id="turnLabel">24</span></label><input id="turn" type="range" min="8" max="120" step="1" value="24"><div class="hint">값이 작을수록 촘촘하게 회전합니다.</div></div>
+   <div class="control"><label for="spacing">나선 확장 간격 <span class="value" id="spacingLabel">18</span></label><input id="spacing" type="range" min="4" max="50" step="1" value="18"><div class="hint">한 바퀴 회전할 때마다 반지름이 커지는 정도입니다.</div></div>
+   <div class="control"><label for="shape">배열 형태</label><select id="shape"><option value="spiral">토네이도형 나선</option><option value="circle">동심원형</option><option value="square">사각형 소용돌이</option></select></div>
+   <div class="control"><label for="dotSize">점 크기 <span class="value" id="dotLabel">2.6</span></label><input id="dotSize" type="range" min="1" max="7" step=".2" value="2.6"></div>
+   <div class="btnrow"><button class="btn primary" id="render">다시 배열</button><button class="btn" id="reset">초기화</button></div>
+   <div class="legend"><span><i class="dot prime"></i>소수</span><span><i class="dot other"></i>합성수 및 1</span></div>
+  </aside>
+  <section class="visual">
+   <div class="visual-head"><strong>PRIME DISTRIBUTION / <span id="rangeTitle">1 — 500</span></strong><span>점 위에 마우스를 올리거나 클릭해 숫자 확인</span></div>
+   <div class="canvas-wrap"><canvas id="plot"></canvas><div class="canvas-note">휠: 확대/축소 · 드래그: 이동 · 더블클릭: 화면 맞춤</div></div>
+   <div class="stats">
+    <div class="stat"><small>소수의 개수</small><strong class="orange" id="primeCount">95</strong></div>
+    <div class="stat"><small>소수 비율</small><strong id="primeRate">19.0%</strong></div>
+    <div class="stat"><small>선택한 숫자</small><strong id="selected">—</strong></div>
+   </div>
+  </section>
+ </div>
+ <div class="info"><b>관찰 팁</b>　한 바퀴당 숫자 수를 바꿔 보세요. 소수는 무작위로 놓인 것처럼 보이지만, 짝수나 3의 배수처럼 소수가 될 수 없는 수들이 있어 특정 방향의 빈 공간과 줄무늬가 나타날 수 있습니다.</div>
+</main>
+<footer>PRIME LAB · 소수 판별은 에라토스테네스의 체를 사용합니다. 모든 계산은 이 브라우저 안에서 수행됩니다.</footer>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const canvas=$('plot'), ctx=canvas.getContext('2d');
+ const controls=['maxN','turn','spacing','dotSize'];
+ let points=[], primes=0, view={scale:1,dx:0,dy:0}, selected=null, dragging=false, last={x:0,y:0}, hover=null;
+ function sieve(n){
+  const a=new Uint8Array(n+1); a.fill(1); a[0]=0; if(n>=1)a[1]=0;
+  for(let p=2;p*p<=n;p++)if(a[p])for(let k=p*p;k<=n;k+=p)a[k]=0;
+  return a;
+ }
+ function squareSpiral(n){
+  // Integer lattice spiral: right, up, left, down, increasing run length.
+  let x=0,y=0,dir=0,run=1,steps=0,turns=0;
+  const dirs=[[1,0],[0,-1],[-1,0],[0,1]], out=[];
+  for(let i=1;i<=n;i++){
+   out.push([x,y]);
+   x+=dirs[dir][0];y+=dirs[dir][1];steps++;
+   if(steps===run){steps=0;dir=(dir+1)%4;turns++;if(turns%2===0)run++;}
+  }
+  return out;
+ }
+ function build(){
+  const n=+$('maxN').value, per=+$('turn').value, gap=+$('spacing').value, shape=$('shape').value;
+  const prime=sieve(n);primes=0;points=[];
+  const sq=shape==='square'?squareSpiral(n):null;
+  for(let k=1;k<=n;k++){
+   let x,y;
+   if(shape==='spiral'){
+    const a=(k-1)*Math.PI*2/per-Math.PI/2;
+    const r=gap*(k-1)/per;
+    x=r*Math.cos(a);y=r*Math.sin(a);
+   }else if(shape==='circle'){
+    const ring=Math.floor((k-1)/per), pos=(k-1)%per;
+    const a=pos*Math.PI*2/per-Math.PI/2, r=gap*(ring+1);
+    x=r*Math.cos(a);y=r*Math.sin(a);
+   }else{
+    x=sq[k-1][0]*gap*.72;y=sq[k-1][1]*gap*.72;
+   }
+   const isP=!!prime[k];if(isP)primes++;
+   points.push({n:k,x,y,p:isP});
+  }
+  $('primeCount').textContent=primes.toLocaleString('ko-KR');
+  $('primeRate').textContent=(primes/n*100).toFixed(1)+'%';
+  $('rangeTitle').textContent='1 — '+n.toLocaleString('ko-KR');
+  $('selected').textContent='—';selected=null;view={scale:1,dx:0,dy:0};draw();
+ }
+ function resize(){
+  const rect=canvas.getBoundingClientRect(), dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);draw();
+ }
+ function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+  ctx.clearRect(0,0,w,h);
+  const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
+  const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
+  const span=Math.max(maxX-minX,maxY-minY,1), fit=Math.min(w,h)*.84/span;
+  const scale=fit*view.scale, cx=w/2+view.dx,cy=h/2+view.dy;
+  const map=p=>({x:cx+p.x*scale,y:cy+p.y*scale});
+  // Draw subtle path for the spiral sequence.
+  if($('shape').value==='spiral'){
+   ctx.beginPath();points.forEach((p,i)=>{const q=map(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
+   ctx.strokeStyle='rgba(133,157,184,.19)';ctx.lineWidth=1;ctx.stroke();
+  }
+  const base=+$('dotSize').value;
+  for(const p of points){
+   const q=map(p),r=Math.max(1.15,base*(p.p?1.18:0.78));
+   ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);
+   ctx.fillStyle=p.p?'#ff9b45':'#718196';ctx.globalAlpha=p.p?0.98:.55;ctx.fill();
+   if(p.n===selected||p.n===hover){ctx.globalAlpha=1;ctx.beginPath();ctx.arc(q.x,q.y,r+4,0,Math.PI*2);ctx.strokeStyle='#f5f8fc';ctx.lineWidth=1.2;ctx.stroke();}
+  }
+  ctx.globalAlpha=1;
+  if(hover){const p=points[hover-1],q=map(p);const label=`${p.n} · ${p.p?'소수':'합성수 또는 1'}`;
+   ctx.font='12px system-ui';const tw=ctx.measureText(label).width;let tx=Math.min(w-tw-22,Math.max(8,q.x+12)),ty=Math.max(25,q.y-13);
+   ctx.fillStyle='#172333';ctx.strokeStyle='#52657c';ctx.lineWidth=1;roundRect(ctx,tx-7,ty-17,tw+14,25,6);ctx.fill();ctx.stroke();
+   ctx.fillStyle=p.p?'#ffb36f':'#e4ebf3';ctx.fillText(label,tx,ty);
+  }
+ }
+ function roundRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+ function nearest(mx,my){
+  const w=canvas.clientWidth,h=canvas.clientHeight,minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x)),minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
+  const span=Math.max(maxX-minX,maxY-minY,1),scale=Math.min(w,h)*.84/span*view.scale,cx=w/2+view.dx,cy=h/2+view.dy;
+  let best=null,bd=13;
+  for(const p of points){const dx=cx+p.x*scale-mx,dy=cy+p.y*scale-my,d=dx*dx+dy*dy;if(d<bd*bd){bd=Math.sqrt(d);best=p.n;}}
+  return best;
+ }
+ canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(dragging){view.dx+=x-last.x;view.dy+=y-last.y;last={x,y};draw();return;}
+  const next=nearest(x,y);if(next!==hover){hover=next;draw();}
+ });
+ canvas.addEventListener('mousedown',e=>{dragging=true;const r=canvas.getBoundingClientRect();last={x:e.clientX-r.left,y:e.clientY-r.top};});
+ window.addEventListener('mouseup',()=>dragging=false);
+ canvas.addEventListener('click',e=>{if(dragging)return;const r=canvas.getBoundingClientRect(),n=nearest(e.clientX-r.left,e.clientY-r.top);if(n){selected=n;$('selected').textContent=n+(points[n-1].p?' · 소수':' · 합성수/1');draw();}});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();view.scale=Math.max(.35,Math.min(8,view.scale*(e.deltaY<0?1.12:.89)));draw();},{passive:false});
+ canvas.addEventListener('dblclick',()=>{view={scale:1,dx:0,dy:0};draw();});
+ $('render').addEventListener('click',build);
+ $('reset').addEventListener('click',()=>{$('maxN').value=500;$('turn').value=24;$('spacing').value=18;$('dotSize').value=2.6;$('shape').value='spiral';updateLabels();build();});
+ function updateLabels(){$('maxLabel').textContent=(+$('maxN').value).toLocaleString('ko-KR');$('turnLabel').textContent=$('turn').value;$('spacingLabel').textContent=$('spacing').value;$('dotLabel').textContent=$('dotSize').value;}
+ controls.forEach(id=>$(id).addEventListener('input',updateLabels));
+ $('maxN').addEventListener('change',build);$('turn').addEventListener('change',build);$('spacing').addEventListener('change',build);$('dotSize').addEventListener('change',build);$('shape').addEventListener('change',build);
+ window.addEventListener('resize',resize);
+ updateLabels();build();resize();
+})();
+</script>
+</body>
+</html>
