@@ -89,20 +89,23 @@ footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:
   for(let p=2;p*p<=n;p++)if(a[p])for(let k=p*p;k<=n;k+=p)a[k]=0;
   return a;
  }
- function squareSpiral(n){
-  let x=0,y=0,dir=0,run=1,steps=0,turns=0;
+ function squareSpiral(n, per){
+  // Scale side step density with 'per' (numbers per turn) so changing '한 바퀴당 숫자' visibly alters the spiral turns.
+  const baseUnit=Math.max(1, Math.round(per/8));
+  let x=0,y=0,dir=0,run=baseUnit,steps=0,turns=0;
   const dirs=[[1,0],[0,-1],[-1,0],[0,1]], out=[];
+  const stepSize=1/baseUnit;
   for(let i=1;i<=n;i++){
    out.push([x,y]);
-   x+=dirs[dir][0];y+=dirs[dir][1];steps++;
-   if(steps===run){steps=0;dir=(dir+1)%4;turns++;if(turns%2===0)run++;}
+   x+=dirs[dir][0]*stepSize;y+=dirs[dir][1]*stepSize;steps++;
+   if(steps===run){steps=0;dir=(dir+1)%4;turns++;if(turns%2===0)run+=baseUnit;}
   }
   return out;
  }
  function build(){
   const n=+$('maxN').value, per=+$('turn').value, gap=+$('spacing').value, shape=$('shape').value;
   const prime=sieve(n);primes=0;points=[];
-  const sq=shape==='square'?squareSpiral(n):null;
+  const sq=shape==='square'?squareSpiral(n, per):null;
   for(let k=1;k<=n;k++){
    let x,y;
    if(shape==='spiral'){
@@ -114,73 +117,7 @@ footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:
     const a=pos*Math.PI*2/per-Math.PI/2, r=gap*(ring+1);
     x=r*Math.cos(a);y=r*Math.sin(a);
    }else{
-    x=sq[k-1][0]*gap*.72;y=sq[k-1][1]*gap*.72;
-   }
-   const isP=!!prime[k];if(isP)primes++;
-   points.push({n:k,x,y,p:isP});
-  }
-  $('primeCount').textContent=primes.toLocaleString('ko-KR');
-  $('primeRate').textContent=(primes/n*100).toFixed(1)+'%';
-  $('rangeTitle').textContent='1 — '+n.toLocaleString('ko-KR');
-  $('selected').textContent='—';selected=null;view={scale:1,dx:0,dy:0};draw();
- }
- function resize(){
-  const rect=canvas.getBoundingClientRect(), dpr=Math.min(devicePixelRatio||1,2);
-  canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);draw();
- }
- function draw(){
-  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-  ctx.clearRect(0,0,w,h);
-  const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
-  const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
-  const span=Math.max(maxX-minX,maxY-minY,1), fit=Math.min(w,h)*.84/span;
-  const scale=fit*view.scale, cx=w/2+view.dx,cy=h/2+view.dy;
-  const map=p=>({x:cx+p.x*scale,y:cy+p.y*scale});
-  if($('shape').value==='spiral'){
-   ctx.beginPath();points.forEach((p,i)=>{const q=map(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
-   ctx.strokeStyle='rgba(133,157,184,.19)';ctx.lineWidth=1;ctx.stroke();
-  }
-  const base=+$('dotSize').value;
-  for(const p of points){
-   const q=map(p),r=Math.max(1.15,base*(p.p?1.18:0.78));
-   ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);
-   ctx.fillStyle=p.p?'#ff9b45':'#718196';ctx.globalAlpha=p.p?0.98:.55;ctx.fill();
-   if(p.n===selected||p.n===hover){ctx.globalAlpha=1;ctx.beginPath();ctx.arc(q.x,q.y,r+4,0,Math.PI*2);ctx.strokeStyle='#f5f8fc';ctx.lineWidth=1.2;ctx.stroke();}
-  }
-  ctx.globalAlpha=1;
-  if(hover){
-   const p=points[hover-1],q=map(p);
-   const label=formatNumberInfo(p);
-   ctx.font='12px system-ui';const tw=ctx.measureText(label).width;let tx=Math.min(w-tw-22,Math.max(8,q.x+12)),ty=Math.max(25,q.y-13);
-   ctx.fillStyle='#172333';ctx.strokeStyle='#52657c';ctx.lineWidth=1;roundRect(ctx,tx-7,ty-17,tw+14,25,6);ctx.fill();ctx.stroke();
-   ctx.fillStyle=p.p?'#ffb36f':'#e4ebf3';ctx.fillText(label,tx,ty);
-  }
- }
- function roundRect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
- function nearest(mx,my){
-  const w=canvas.clientWidth,h=canvas.clientHeight,minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x)),minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
-  const span=Math.max(maxX-minX,maxY-minY,1),scale=Math.min(w,h)*.84/span*view.scale,cx=w/2+view.dx,cy=h/2+view.dy;
-  let best=null,bd=13;
-  for(const p of points){const dx=cx+p.x*scale-mx,dy=cy+p.y*scale-my,d=dx*dx+dy*dy;if(d<bd*bd){bd=Math.sqrt(d);best=p.n;}}
-  return best;
- }
- canvas.addEventListener('mousemove',e=>{
-  const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  if(dragging){view.dx+=x-last.x;view.dy+=y-last.y;last={x,y};draw();return;}
-  const next=nearest(x,y);if(next!==hover){hover=next;draw();}
- });
- canvas.addEventListener('mousedown',e=>{dragging=true;const r=canvas.getBoundingClientRect();last={x:e.clientX-r.left,y:e.clientY-r.top};});
- window.addEventListener('mouseup',()=>dragging=false);
- canvas.addEventListener('click',e=>{if(dragging)return;const r=canvas.getBoundingClientRect(),n=nearest(e.clientX-r.left,e.clientY-r.top);if(n){selected=n;$('selected').textContent=formatNumberInfo(points[n-1]);draw();}});
- canvas.addEventListener('wheel',e=>{e.preventDefault();view.scale=Math.max(.35,Math.min(8,view.scale*(e.deltaY<0?1.12:.89)));draw();},{passive:false});
- canvas.addEventListener('dblclick',()=>{view={scale:1,dx:0,dy:0};draw();});
- $('render').addEventListener('click',build);
- $('reset').addEventListener('click',()=>{$('maxN').value=500;$('turn').value=24;$('spacing').value=18;$('dotSize').value=2.6;$('shape').value='spiral';updateLabels();build();});
- function updateLabels(){$('maxLabel').textContent=(+$('maxN').value).toLocaleString('ko-KR');$('turnLabel').textContent=$('turn').value;$('spacingLabel').textContent=$('spacing').value;$('dotLabel').textContent=$('dotSize').value;}
- controls.forEach(id=>$(id).addEventListener('input',updateLabels));
- $('maxN').addEventListener('change',build);$('turn').addEventListener('change',build);$('spacing').addEventListener('change',build);$('dotSize').addEventListener('change',build);$('shape').addEventListener('change',build);
- window.addEventListener('resize',resize);
+    x=sq[k-1][0]*
  updateLabels();build();resize();
 })();
 </script>
