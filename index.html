@@ -55,7 +55,7 @@ footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:
    </div>
   </section>
  </div>
- <div class="info"><b>관찰 팁</b>　한 바퀴당 숫자 수를 바꿔 보세요. 소수는 무작위로 놓인 것처럼 보이지만, 짝수나 3의 배수처럼 소수가 될 수 없는 수들이 있어 특정 방향의 빈 공간과 줄무늬가 나타날 수 있습니다.</div>
+ <div class="info"><b>관찰 팁</b> 한 바퀴당 숫자 수를 바꿔 보세요. 소수는 무작위로 놓인 것처럼 보이지만, 짝수나 3의 배수처럼 소수가 될 수 없는 수들이 있어 특정 방향의 빈 공간과 줄무늬가 나타날 수 있습니다.</div>
 </main>
 <footer>PRIME LAB · 소수 판별은 에라토스테네스의 체를 사용합니다. 모든 계산은 이 브라우저 안에서 수행됩니다.</footer>
 <script>
@@ -64,13 +64,32 @@ footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:
  const canvas=$('plot'), ctx=canvas.getContext('2d');
  const controls=['maxN','turn','spacing','dotSize'];
  let points=[], primes=0, view={scale:1,dx:0,dy:0}, selected=null, dragging=false, last={x:0,y:0}, hover=null;
+ const supMap={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+ const toSup=n=>String(n).split('').map(d=>supMap[d]||d).join('');
+ function factorize(n){
+  if(n<=1)return '1 (단위수)';
+  let temp=n, parts=[];
+  for(let p=2;p*p<=temp;p++){
+   if(temp%p===0){
+    let cnt=0;
+    while(temp%p===0){temp/=p;cnt++;}
+    parts.push(cnt>1?`${p}${toSup(cnt)}`:`${p}`);
+   }
+  }
+  if(temp>1)parts.push(`${temp}`);
+  return parts.join(' × ');
+ }
+ function formatNumberInfo(p){
+  if(p.p)return `${p.n} · 소수`;
+  if(p.n===1)return `1 · 합성수/1`;
+  return `${p.n} = ${factorize(p.n)}`;
+ }
  function sieve(n){
   const a=new Uint8Array(n+1); a.fill(1); a[0]=0; if(n>=1)a[1]=0;
   for(let p=2;p*p<=n;p++)if(a[p])for(let k=p*p;k<=n;k+=p)a[k]=0;
   return a;
  }
  function squareSpiral(n){
-  // Integer lattice spiral: right, up, left, down, increasing run length.
   let x=0,y=0,dir=0,run=1,steps=0,turns=0;
   const dirs=[[1,0],[0,-1],[-1,0],[0,1]], out=[];
   for(let i=1;i<=n;i++){
@@ -118,7 +137,6 @@ footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:
   const span=Math.max(maxX-minX,maxY-minY,1), fit=Math.min(w,h)*.84/span;
   const scale=fit*view.scale, cx=w/2+view.dx,cy=h/2+view.dy;
   const map=p=>({x:cx+p.x*scale,y:cy+p.y*scale});
-  // Draw subtle path for the spiral sequence.
   if($('shape').value==='spiral'){
    ctx.beginPath();points.forEach((p,i)=>{const q=map(p);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
    ctx.strokeStyle='rgba(133,157,184,.19)';ctx.lineWidth=1;ctx.stroke();
@@ -131,7 +149,9 @@ footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:
    if(p.n===selected||p.n===hover){ctx.globalAlpha=1;ctx.beginPath();ctx.arc(q.x,q.y,r+4,0,Math.PI*2);ctx.strokeStyle='#f5f8fc';ctx.lineWidth=1.2;ctx.stroke();}
   }
   ctx.globalAlpha=1;
-  if(hover){const p=points[hover-1],q=map(p);const label=`${p.n} · ${p.p?'소수':'합성수 또는 1'}`;
+  if(hover){
+   const p=points[hover-1],q=map(p);
+   const label=formatNumberInfo(p);
    ctx.font='12px system-ui';const tw=ctx.measureText(label).width;let tx=Math.min(w-tw-22,Math.max(8,q.x+12)),ty=Math.max(25,q.y-13);
    ctx.fillStyle='#172333';ctx.strokeStyle='#52657c';ctx.lineWidth=1;roundRect(ctx,tx-7,ty-17,tw+14,25,6);ctx.fill();ctx.stroke();
    ctx.fillStyle=p.p?'#ffb36f':'#e4ebf3';ctx.fillText(label,tx,ty);
@@ -152,7 +172,7 @@ footer{max-width:1440px;margin:auto;padding:0 34px 28px;color:#536274;font-size:
  });
  canvas.addEventListener('mousedown',e=>{dragging=true;const r=canvas.getBoundingClientRect();last={x:e.clientX-r.left,y:e.clientY-r.top};});
  window.addEventListener('mouseup',()=>dragging=false);
- canvas.addEventListener('click',e=>{if(dragging)return;const r=canvas.getBoundingClientRect(),n=nearest(e.clientX-r.left,e.clientY-r.top);if(n){selected=n;$('selected').textContent=n+(points[n-1].p?' · 소수':' · 합성수/1');draw();}});
+ canvas.addEventListener('click',e=>{if(dragging)return;const r=canvas.getBoundingClientRect(),n=nearest(e.clientX-r.left,e.clientY-r.top);if(n){selected=n;$('selected').textContent=formatNumberInfo(points[n-1]);draw();}});
  canvas.addEventListener('wheel',e=>{e.preventDefault();view.scale=Math.max(.35,Math.min(8,view.scale*(e.deltaY<0?1.12:.89)));draw();},{passive:false});
  canvas.addEventListener('dblclick',()=>{view={scale:1,dx:0,dy:0};draw();});
  $('render').addEventListener('click',build);
